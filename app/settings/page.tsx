@@ -17,6 +17,7 @@ export default function SettingsPage() {
       clinic_logo: "",
       consultation_fee: "",
       prescription_footer: "",
+      invoice_footer: "",
     });
 
   const [loading, setLoading] =
@@ -220,6 +221,23 @@ export default function SettingsPage() {
             })
           }
         />
+
+        {/* INVOICE FOOTER */}
+        <textarea
+            placeholder="Invoice Footer"
+            className="w-full border rounded-xl px-4 py-3"
+            rows={3}
+            value={
+                settings.invoice_footer || ""
+            }
+            onChange={(e) =>
+                setSettings({
+                ...settings,
+                invoice_footer:
+                    e.target.value,
+                })
+            }
+            />
 
         {/* SAVE BUTTON */}
         <button

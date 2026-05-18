@@ -11,10 +11,16 @@ import autoTable from "jspdf-autotable";
 import { supabase } from "@/lib/supabase/client";
 
 export default function BillingPage() {
+
   const params = useParams();
 
   const [patient, setPatient] =
     useState<any>(null);
+
+  const [
+    clinicSettings,
+    setClinicSettings,
+  ] = useState<any>(null);
 
   const [items, setItems] =
     useState([
@@ -29,9 +35,11 @@ export default function BillingPage() {
 
   useEffect(() => {
     fetchPatient();
+    fetchClinicSettings();
   }, []);
 
   async function fetchPatient() {
+
     const { data } = await supabase
       .from("patients")
       .select("*")
@@ -41,7 +49,18 @@ export default function BillingPage() {
     setPatient(data);
   }
 
+  async function fetchClinicSettings() {
+
+    const { data } = await supabase
+      .from("clinic_settings")
+      .select("*")
+      .single();
+
+    setClinicSettings(data);
+  }
+
   function addItem() {
+
     setItems([
       ...items,
       {
@@ -56,6 +75,7 @@ export default function BillingPage() {
     field: string,
     value: string
   ) {
+
     const updated = [...items];
 
     updated[index] = {
@@ -74,6 +94,7 @@ export default function BillingPage() {
   );
 
   async function handleSaveInvoice() {
+
     setSaving(true);
 
     const { error } =
@@ -87,6 +108,7 @@ export default function BillingPage() {
         });
 
     if (error) {
+
       alert(error.message);
 
       setSaving(false);
@@ -104,14 +126,70 @@ export default function BillingPage() {
   }
 
   function generateInvoicePDF() {
+
     const doc = new jsPDF();
+
+    // ======================
+    // HEADER
+    // ======================
 
     doc.setFontSize(22);
 
+    doc.setTextColor(0, 102, 204);
+
     doc.text(
-      "CityCare Clinic Invoice",
+      clinicSettings?.clinic_name ||
+        "Clinic",
       14,
       20
+    );
+
+    doc.setTextColor(0, 0, 0);
+
+    doc.setFontSize(12);
+
+    doc.text(
+      clinicSettings?.clinic_address ||
+        "",
+      14,
+      30
+    );
+
+    doc.text(
+      `Phone: ${
+        clinicSettings?.clinic_phone ||
+        "-"
+      }`,
+      14,
+      38
+    );
+
+    doc.text(
+      `Doctor: ${
+        clinicSettings?.doctor_name ||
+        "-"
+      }`,
+      14,
+      46
+    );
+
+    doc.line(
+      14,
+      55,
+      195,
+      55
+    );
+
+    // ======================
+    // INVOICE INFO
+    // ======================
+
+    doc.setFontSize(18);
+
+    doc.text(
+      "INVOICE",
+      14,
+      70
     );
 
     doc.setFontSize(11);
@@ -119,24 +197,39 @@ export default function BillingPage() {
     doc.text(
       `Patient: ${patient.full_name}`,
       14,
-      35
+      82
+    );
+
+    doc.text(
+      `Patient ID: ${patient.patient_id}`,
+      14,
+      90
+    );
+
+    doc.text(
+      `Phone: ${patient.phone}`,
+      14,
+      98
     );
 
     doc.text(
       `Date: ${new Date().toLocaleDateString()}`,
       14,
-      42
+      106
     );
 
-    autoTable(doc, {
-      startY: 55,
+    // ======================
+    // ITEMS TABLE
+    // ======================
 
-      head: [
-        [
-          "Item",
-          "Amount",
-        ],
-      ],
+    autoTable(doc, {
+
+      startY: 120,
+
+      head: [[
+        "Item",
+        "Amount",
+      ]],
 
       body: items.map(
         (item) => [
@@ -147,10 +240,15 @@ export default function BillingPage() {
     });
 
     const finalY =
-      (doc as any).lastAutoTable
+      (doc as any)
+        .lastAutoTable
         .finalY + 15;
 
-    doc.setFontSize(16);
+    // ======================
+    // TOTAL
+    // ======================
+
+    doc.setFontSize(18);
 
     doc.text(
       `Total: ₹${totalAmount}`,
@@ -158,12 +256,32 @@ export default function BillingPage() {
       finalY
     );
 
+    // ======================
+    // FOOTER
+    // ======================
+
+    doc.setFontSize(10);
+
+    doc.setTextColor(120);
+
+    doc.text(
+      clinicSettings?.invoice_footer ||
+        "",
+      14,
+      275
+    );
+
+    // ======================
+    // DOWNLOAD
+    // ======================
+
     doc.save(
       `${patient.full_name}-invoice.pdf`
     );
   }
 
   if (!patient) {
+
     return (
       <div className="p-10">
         Loading...
@@ -173,7 +291,9 @@ export default function BillingPage() {
 
   return (
     <div className="space-y-8">
+
       <div className="bg-white border rounded-2xl p-8 shadow-sm">
+
         <h1 className="text-3xl font-bold text-gray-800">
           Billing & Invoice
         </h1>
@@ -181,15 +301,19 @@ export default function BillingPage() {
         <p className="text-gray-500 mt-2">
           Create patient invoice
         </p>
+
       </div>
 
       {/* PATIENT */}
+
       <div className="bg-white border rounded-2xl p-6 shadow-sm">
+
         <h2 className="text-xl font-bold mb-4">
           Patient Information
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+
           <div>
             <p className="text-gray-500">
               Name
@@ -219,12 +343,16 @@ export default function BillingPage() {
               {patient.patient_id}
             </p>
           </div>
+
         </div>
       </div>
 
-      {/* BILL ITEMS */}
+      {/* ITEMS */}
+
       <div className="bg-white border rounded-2xl p-6 shadow-sm">
+
         <div className="flex items-center justify-between mb-5">
+
           <h2 className="text-2xl font-bold">
             Invoice Items
           </h2>
@@ -235,15 +363,19 @@ export default function BillingPage() {
           >
             Add Item
           </button>
+
         </div>
 
         <div className="space-y-4">
+
           {items.map(
             (item, index) => (
+
               <div
                 key={index}
                 className="grid grid-cols-1 md:grid-cols-2 gap-4"
               >
+
                 <input
                   type="text"
                   placeholder="Item Name"
@@ -271,28 +403,36 @@ export default function BillingPage() {
                     )
                   }
                 />
+
               </div>
             )
           )}
+
         </div>
 
         <div className="mt-8 text-right">
+
           <h3 className="text-3xl font-bold">
             Total: ₹{totalAmount}
           </h3>
+
         </div>
       </div>
 
       {/* ACTION */}
+
       <button
         onClick={handleSaveInvoice}
         disabled={saving}
         className="bg-green-600 hover:bg-green-700 text-white px-8 py-4 rounded-xl"
       >
+
         {saving
           ? "Generating..."
           : "Generate Invoice"}
+
       </button>
+
     </div>
   );
 }
