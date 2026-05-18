@@ -3,11 +3,24 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
 interface PrescriptionData {
-  patientName: string;
-  age: string;
-  gender: string;
 
-  doctorName: string;
+  clinicName?: string;
+
+  clinicAddress?: string;
+
+  clinicPhone?: string;
+
+  doctorName?: string;
+
+  doctorDegree?: string;
+
+  prescriptionFooter?: string;
+
+  patientName: string;
+
+  age: string;
+
+  gender: string;
 
   diagnosis: string;
 
@@ -26,41 +39,63 @@ interface PrescriptionData {
 export function generatePrescriptionPDF(
   data: PrescriptionData
 ) {
+
   const doc = new jsPDF();
 
+  // =========================
   // HEADER
+  // =========================
+
   doc.setFontSize(22);
 
+  doc.setTextColor(0, 102, 204);
+
   doc.text(
-    "CityCare Clinic",
+    data.clinicName || "Clinic",
     14,
     20
   );
 
-  doc.setFontSize(11);
+  doc.setTextColor(0, 0, 0);
+
+  doc.setFontSize(12);
 
   doc.text(
-    "123 Medical Street, Healthcare City",
+    `${data.doctorName || ""} ${data.doctorDegree || ""}`,
     14,
-    28
+    30
   );
 
   doc.text(
-    "Phone: +91 9876543210",
+    data.clinicAddress || "",
     14,
-    34
+    38
+  );
+
+  doc.text(
+    `Phone: ${data.clinicPhone || "-"}`,
+    14,
+    46
   );
 
   // LINE
-  doc.line(14, 40, 195, 40);
+  doc.line(
+    14,
+    55,
+    195,
+    55
+  );
 
+  // =========================
   // PATIENT INFO
-  doc.setFontSize(14);
+  // =========================
+
+  doc.setFontSize(15);
 
   doc.text(
     "Patient Information",
     14,
-    50
+    68
   );
 
   doc.setFontSize(11);
@@ -68,56 +103,60 @@ export function generatePrescriptionPDF(
   doc.text(
     `Patient: ${data.patientName}`,
     14,
-    60
+    78
   );
 
   doc.text(
     `Age: ${data.age}`,
     14,
-    68
+    86
   );
 
   doc.text(
     `Gender: ${data.gender}`,
     70,
-    68
+    86
   );
 
   doc.text(
-    `Doctor: ${data.doctorName}`,
+    `Doctor: ${data.doctorName || "-"}`,
     14,
-    76
+    94
   );
 
+  // =========================
   // DIAGNOSIS
-  doc.setFontSize(14);
+  // =========================
+
+  doc.setFontSize(15);
 
   doc.text(
     "Diagnosis",
     14,
-    90
+    108
   );
 
   doc.setFontSize(11);
 
   doc.text(
-    data.diagnosis,
+    data.diagnosis || "-",
     14,
-    100
+    118
   );
 
+  // =========================
   // MEDICINES TABLE
-  autoTable(doc, {
-    startY: 110,
+  // =========================
 
-    head: [
-      [
-        "Medicine",
-        "Dosage",
-        "Frequency",
-        "Duration",
-      ],
-    ],
+  autoTable(doc, {
+    startY: 128,
+
+    head: [[
+      "Medicine",
+      "Dosage",
+      "Frequency",
+      "Duration",
+    ]],
 
     body: data.medicines.map(
       (medicine) => [
@@ -129,14 +168,22 @@ export function generatePrescriptionPDF(
     ),
   });
 
+  // =========================
   // NOTES
+  // =========================
+
   const finalY =
-    (doc as any).lastAutoTable
+    (doc as any)
+      .lastAutoTable
       .finalY + 15;
 
-  doc.setFontSize(14);
+  doc.setFontSize(15);
 
-  doc.text("Notes", 14, finalY);
+  doc.text(
+    "Doctor Notes",
+    14,
+    finalY
+  );
 
   doc.setFontSize(11);
 
@@ -146,7 +193,10 @@ export function generatePrescriptionPDF(
     finalY + 10
   );
 
+  // =========================
   // FOLLOW UP
+  // =========================
+
   doc.text(
     `Follow-up Date: ${
       data.followUpDate || "-"
@@ -155,10 +205,30 @@ export function generatePrescriptionPDF(
     finalY + 25
   );
 
+  // =========================
+  // FOOTER
+  // =========================
+
+  doc.setFontSize(10);
+
+  doc.setTextColor(100);
+
+  doc.text(
+    data.prescriptionFooter ||
+      "",
+    14,
+    275
+  );
+
+  // =========================
   // SIGNATURE
+  // =========================
+
+  doc.setTextColor(0);
+
   doc.text(
     "Doctor Signature",
-    150,
+    145,
     finalY + 45
   );
 
@@ -169,13 +239,12 @@ export function generatePrescriptionPDF(
     finalY + 40
   );
 
-  // DOWNLOAD
-  // doc.save(
-  //   `${data.patientName}-prescription.pdf`
-  // );
+  // =========================
+  // RETURN PDF BLOB
+  // =========================
 
-  // ADD THIS:
-  const pdfBlob = doc.output("blob");
+  const pdfBlob =
+    doc.output("blob");
 
   return pdfBlob;
 }

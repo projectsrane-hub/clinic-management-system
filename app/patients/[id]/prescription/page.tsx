@@ -17,8 +17,8 @@ export default function PrescriptionPage() {
     useState<any>(null);
 
   const [clinicSettings,
-  setClinicSettings] =
-  useState<any>(null);
+    setClinicSettings] =
+    useState<any>(null);
 
   const [diagnosis, setDiagnosis] =
     useState("");
@@ -41,9 +41,9 @@ export default function PrescriptionPage() {
     ]);
 
   useEffect(() => {
-  fetchPatient();
-  fetchClinicSettings();
-}, []);
+    fetchPatient();
+    fetchClinicSettings();
+  }, []);
 
   async function fetchPatient() {
     const { data } = await supabase
@@ -54,16 +54,16 @@ export default function PrescriptionPage() {
 
     setPatient(data);
   }
-  
-  async function fetchClinicSettings() {
-  const { data } =
-    await supabase
-      .from("clinic_settings")
-      .select("*")
-      .single();
 
-  setClinicSettings(data);
-}
+  async function fetchClinicSettings() {
+    const { data } =
+      await supabase
+        .from("clinic_settings")
+        .select("*")
+        .single();
+
+    setClinicSettings(data);
+  }
 
   function addMedicine() {
     setMedicines([
@@ -94,9 +94,12 @@ export default function PrescriptionPage() {
   }
 
   async function handleSave() {
-  // SAVE PRESCRIPTION
-  const { data: prescriptionData, error } =
-    await supabase
+
+    // SAVE PRESCRIPTION
+    const {
+      data: prescriptionData,
+      error,
+    } = await supabase
       .from("prescriptions")
       .insert({
         patient_id: params.id,
@@ -109,87 +112,118 @@ export default function PrescriptionPage() {
       .select()
       .single();
 
-  if (error) {
-    alert(error.message);
-    return;
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    // GENERATE PDF
+    const pdfBlob =
+      await generatePrescriptionPDF({
+        clinicName:
+          clinicSettings?.clinic_name,
+
+        clinicAddress:
+          clinicSettings?.clinic_address,
+
+        clinicPhone:
+          clinicSettings?.clinic_phone,
+
+        doctorName:
+          clinicSettings?.doctor_name,
+
+        doctorDegree:
+          clinicSettings?.doctor_degree,
+
+        prescriptionFooter:
+          clinicSettings?.prescription_footer,
+
+        patientName:
+          patient.full_name,
+
+        age:
+          patient.age,
+
+        gender:
+          patient.gender,
+
+        diagnosis,
+
+        medicines,
+
+        notes,
+
+        followUpDate,
+      });
+
+    // FILE NAME
+    const fileName =
+      `${uuidv4()}.pdf`;
+
+    // UPLOAD PDF
+    const {
+      error: uploadError,
+    } = await supabase.storage
+      .from("prescriptions")
+      .upload(
+        fileName,
+        pdfBlob,
+        {
+          contentType:
+            "application/pdf",
+        }
+      );
+
+    if (uploadError) {
+      alert(uploadError.message);
+      return;
+    }
+
+    // PUBLIC URL
+    const {
+      data: { publicUrl },
+    } = supabase.storage
+      .from("prescriptions")
+      .getPublicUrl(fileName);
+
+    // SAVE URL
+    await supabase
+      .from("prescriptions")
+      .update({
+        pdf_url: publicUrl,
+      })
+      .eq(
+        "id",
+        prescriptionData.id
+      );
+
+    // WHATSAPP MESSAGE
+    const message =
+`Hello ${patient.full_name},
+
+Your prescription is ready.
+
+Clinic:
+${clinicSettings?.clinic_name}
+
+View Prescription:
+${publicUrl}`;
+
+    const phone =
+      patient.phone.replace(
+        /\D/g,
+        ""
+      );
+
+    window.open(
+      `https://wa.me/91${phone}?text=${encodeURIComponent(message)}`,
+      "_blank"
+    );
+
+    alert(
+      "Prescription generated successfully"
+    );
   }
-
-  // GENERATE PDF BLOB
-  const pdfBlob =
-    await generatePrescriptionPDF({
-      patientName:
-        patient.full_name,
-
-      age: patient.age,
-
-      gender: patient.gender,
-
-      doctorName:
-  clinicSettings?.doctor_name ||
-  "Doctor",
-
-      diagnosis,
-
-      medicines,
-
-      notes,
-
-      followUpDate,
-    });
-
-  // UNIQUE FILE NAME
-  const fileName =
-    `${uuidv4()}.pdf`;
-
-  // UPLOAD PDF
-  const {
-    data: uploadData,
-    error: uploadError,
-  } = await supabase.storage
-    .from("prescriptions")
-    .upload(fileName, pdfBlob, {
-      contentType:
-        "application/pdf",
-    });
-
-  if (uploadError) {
-    alert(uploadError.message);
-    return;
-  }
-
-  // GET PUBLIC URL
-  const {
-    data: { publicUrl },
-  } = supabase.storage
-    .from("prescriptions")
-    .getPublicUrl(fileName);
-
-  // SAVE PDF URL
-  await supabase
-    .from("prescriptions")
-    .update({
-      pdf_url: publicUrl,
-    })
-    .eq("id", prescriptionData.id);
-
-  // WHATSAPP MESSAGE
-  const message =
-    `Hello ${patient.full_name}, your prescription is ready.\n\nView Prescription:\n${publicUrl}`;
-
-  // CLEAN PHONE NUMBER
-  const phone =
-    patient.phone.replace(/\D/g, "");
-
-  // OPEN WHATSAPP
-  window.open(
-    `https://wa.me/91${phone}?text=${encodeURIComponent(message)}`,
-    "_blank"
-  );
-
-  alert(
-    "Prescription generated successfully"
-  );
-}
 
   if (!patient) {
     return (
@@ -201,6 +235,8 @@ export default function PrescriptionPage() {
 
   return (
     <div className="space-y-8">
+
+      {/* HEADER */}
       <div className="bg-white border rounded-2xl p-8 shadow-sm">
         <h1 className="text-3xl font-bold text-gray-800">
           Prescription
@@ -218,6 +254,7 @@ export default function PrescriptionPage() {
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+
           <div>
             <p className="text-gray-500">
               Name
@@ -247,6 +284,7 @@ export default function PrescriptionPage() {
               {patient.gender}
             </p>
           </div>
+
         </div>
       </div>
 
@@ -270,6 +308,7 @@ export default function PrescriptionPage() {
 
       {/* MEDICINES */}
       <div className="bg-white border rounded-2xl p-6 shadow-sm">
+
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-xl font-bold">
             Medicines
@@ -285,11 +324,15 @@ export default function PrescriptionPage() {
 
         <div className="space-y-5">
           {medicines.map(
-            (medicine, index) => (
+            (
+              medicine,
+              index
+            ) => (
               <div
                 key={index}
                 className="grid grid-cols-1 md:grid-cols-4 gap-4"
               >
+
                 <input
                   type="text"
                   placeholder="Medicine Name"
@@ -349,6 +392,7 @@ export default function PrescriptionPage() {
                     )
                   }
                 />
+
               </div>
             )
           )}
@@ -357,6 +401,7 @@ export default function PrescriptionPage() {
 
       {/* NOTES */}
       <div className="bg-white border rounded-2xl p-6 shadow-sm">
+
         <label className="block text-sm font-medium mb-2">
           Doctor Notes
         </label>
@@ -366,7 +411,9 @@ export default function PrescriptionPage() {
           rows={4}
           value={notes}
           onChange={(e) =>
-            setNotes(e.target.value)
+            setNotes(
+              e.target.value
+            )
           }
         />
 
@@ -386,6 +433,7 @@ export default function PrescriptionPage() {
             }
           />
         </div>
+
       </div>
 
       {/* SAVE */}
@@ -395,6 +443,7 @@ export default function PrescriptionPage() {
       >
         Save & Generate PDF
       </button>
+
     </div>
   );
 }

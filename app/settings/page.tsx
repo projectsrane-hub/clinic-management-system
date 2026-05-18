@@ -9,10 +9,13 @@ export default function SettingsPage() {
     useState<any>({
       clinic_name: "",
       doctor_name: "",
+      doctor_degree: "",
       clinic_phone: "",
       clinic_email: "",
       clinic_address: "",
       whatsapp_number: "",
+      clinic_logo: "",
+      consultation_fee: "",
       prescription_footer: "",
     });
 
@@ -66,6 +69,7 @@ export default function SettingsPage() {
 
       <div className="bg-white border rounded-2xl p-8 shadow-sm space-y-5">
 
+        {/* CLINIC NAME */}
         <input
           type="text"
           placeholder="Clinic Name"
@@ -79,6 +83,7 @@ export default function SettingsPage() {
           }
         />
 
+        {/* DOCTOR NAME */}
         <input
           type="text"
           placeholder="Doctor Name"
@@ -92,6 +97,21 @@ export default function SettingsPage() {
           }
         />
 
+        {/* DOCTOR DEGREE */}
+        <input
+          type="text"
+          placeholder="Doctor Degree (MBBS, MD etc)"
+          className="w-full border rounded-xl px-4 py-3"
+          value={settings.doctor_degree || ""}
+          onChange={(e) =>
+            setSettings({
+              ...settings,
+              doctor_degree: e.target.value,
+            })
+          }
+        />
+
+        {/* PHONE */}
         <input
           type="text"
           placeholder="Clinic Phone"
@@ -105,6 +125,7 @@ export default function SettingsPage() {
           }
         />
 
+        {/* EMAIL */}
         <input
           type="text"
           placeholder="Clinic Email"
@@ -118,6 +139,7 @@ export default function SettingsPage() {
           }
         />
 
+        {/* ADDRESS */}
         <textarea
           placeholder="Clinic Address"
           className="w-full border rounded-xl px-4 py-3"
@@ -131,6 +153,7 @@ export default function SettingsPage() {
           }
         />
 
+        {/* WHATSAPP */}
         <input
           type="text"
           placeholder="WhatsApp Number"
@@ -141,11 +164,47 @@ export default function SettingsPage() {
           onChange={(e) =>
             setSettings({
               ...settings,
-              whatsapp_number: e.target.value,
+              whatsapp_number:
+                e.target.value,
             })
           }
         />
 
+        {/* CONSULTATION FEE */}
+        <input
+          type="text"
+          placeholder="Consultation Fee"
+          className="w-full border rounded-xl px-4 py-3"
+          value={
+            settings.consultation_fee || ""
+          }
+          onChange={(e) =>
+            setSettings({
+              ...settings,
+              consultation_fee:
+                e.target.value,
+            })
+          }
+        />
+
+        {/* CLINIC LOGO */}
+        <input
+          type="text"
+          placeholder="Clinic Logo URL"
+          className="w-full border rounded-xl px-4 py-3"
+          value={
+            settings.clinic_logo || ""
+          }
+          onChange={(e) =>
+            setSettings({
+              ...settings,
+              clinic_logo:
+                e.target.value,
+            })
+          }
+        />
+
+        {/* PRESCRIPTION FOOTER */}
         <textarea
           placeholder="Prescription Footer"
           className="w-full border rounded-xl px-4 py-3"
@@ -162,6 +221,7 @@ export default function SettingsPage() {
           }
         />
 
+        {/* SAVE BUTTON */}
         <button
           onClick={saveSettings}
           disabled={loading}
